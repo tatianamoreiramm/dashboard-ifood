@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard iFood – Resultados do Time</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:    #EA1D2C;
+      --white:  #FFFFFF;
+      --dark:   #3E3E3E;
+      --light:  #F5F5F5;
+      --green:  #28a745;
+      --orange: #fd7e14;
+      --font:   'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--light);
+      color: var(--dark);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--red);
+      color: var(--white);
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    }
+    .header-left { display: flex; align-items: center; gap: 16px; }
+    .logo {
+      background: var(--white);
+      border-radius: 12px;
+      padding: 6px 14px;
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--red);
+      letter-spacing: -0.5px;
+    }
+    header h1 { font-size: 20px; font-weight: 700; }
+    header h2 { font-size: 13px; font-weight: 400; opacity: .85; margin-top: 2px; }
+    .header-date {
+      background: rgba(255,255,255,.18);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* ── MAIN ── */
+    main { max-width: 1400px; margin: 0 auto; padding: 28px 20px 60px; }
+
+    /* ── SECTION TITLES ── */
+    .section-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--dark);
+      border-left: 4px solid var(--red);
+      padding-left: 12px;
+      margin-bottom: 16px;
+      margin-top: 36px;
+    }
+
+    /* ── SUMMARY CARDS ── */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--white);
+      border-radius: 14px;
+      padding: 22px 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.07);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card .label { font-size: 12px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: .5px; }
+    .card .value { font-size: 32px; font-weight: 800; }
+    .card .sub   { font-size: 12px; color: #aaa; }
+    .card.accent  { border-top: 4px solid var(--red); }
+    .card.green   { border-top: 4px solid var(--green); }
+    .card.orange  { border-top: 4px solid var(--orange); }
+
+    /* ── RANKING ── */
+    .ranking-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .rank-card {
+      background: var(--white);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.07);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .rank-pos {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--red);
+      min-width: 32px;
+      text-align: center;
+    }
+    .rank-info { flex: 1; }
+    .rank-name { font-size: 14px; font-weight: 700; }
+    .rank-bar-wrap { margin-top: 6px; background: #eee; border-radius: 4px; height: 7px; overflow: hidden; }
+    .rank-bar { height: 100%; border-radius: 4px; transition: width .6s ease; }
+    .rank-pcts { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; color: #888; }
+    .rank-badge {
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    /* ── CHARTS ── */
+    .charts-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+      gap: 20px;
+    }
+    .chart-card {
+      background: var(--white);
+      border-radius: 14px;
+      padding: 22px 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.07);
+    }
+    .chart-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 16px; color: var(--dark); }
+    .chart-wrap { position: relative; height: 300px; }
+
+    /* ── DETAILED TABLE ── */
+    .table-scroll { overflow-x: auto; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.07); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--white);
+      font-size: 13px;
+    }
+    thead { background: var(--red); color: var(--white); }
+    thead th {
+      padding: 12px 10px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    thead th:first-child { text-align: left; padding-left: 16px; }
+    tbody tr:nth-child(even) { background: #fafafa; }
+    tbody tr:hover { background: #fff3f3; }
+    tbody td {
+      padding: 10px 10px;
+      text-align: center;
+      border-bottom: 1px solid #f0f0f0;
+      white-space: nowrap;
+    }
+    tbody td:first-child { text-align: left; padding-left: 16px; font-weight: 600; }
+    tfoot tr { background: #3E3E3E !important; color: var(--white); font-weight: 700; }
+    tfoot td { padding: 12px 10px; text-align: center; }
+    tfoot td:first-child { text-align: left; padding-left: 16px; }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 58px;
+      text-align: center;
+    }
+    .pill-green  { background: #d4edda; color: #155724; }
+    .pill-orange { background: #fff3cd; color: #856404; }
+    .pill-red    { background: #f8d7da; color: #721c24; }
+    .pill-green-dark { background: var(--green); color: white; }
+
+    /* ── GAP ANALYSIS ── */
+    .gap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .gap-card {
+      background: var(--white);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.07);
+    }
+    .gap-card .gc-name { font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--dark); }
+    .gap-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .gap-row .lbl { font-size: 12px; color: #888; }
+    .gap-row .val { font-size: 16px; font-weight: 800; }
+    .val-pos  { color: var(--green); }
+    .val-neg  { color: var(--red); }
+    .val-zero { color: var(--orange); }
+    .gap-divider { border: none; border-top: 1px solid #f0f0f0; margin: 8px 0; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 640px) {
+      header h1 { font-size: 16px; }
+      .cards-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-row { grid-template-columns: 1fr; }
+      .chart-wrap { height: 240px; }
+    }
+  
+    /* ── TABS ── */
+    .tabs-wrapper {
+      background: var(--white);
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.07);
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+    .tabs-nav {
+      display: flex;
+      background: #f8f8f8;
+      border-bottom: 2px solid #e0e0e0;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 16px 24px;
+      background: transparent;
+      border: none;
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 600;
+      color: #888;
+      cursor: pointer;
+      transition: all .2s ease;
+      position: relative;
+    }
+    .tab-btn:hover {
+      background: rgba(234, 29, 44, 0.05);
+      color: var(--dark);
+    }
+    .tab-btn.active {
+      color: var(--red);
+      background: var(--white);
+    }
+    .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--red);
+    }
+    .tab-content {
+      display: none;
+      padding: 28px 20px;
+    }
+    .tab-content.active {
+      display: block;
+    }
+
+    /* ── EXPANDABLE TABLE ── */
+    .expand-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 0 6px;
+      transition: transform .2s ease;
+    }
+    .expand-btn.expanded {
+      transform: rotate(90deg);
+    }
+    .submotivos-row {
+      display: none;
+      background: #fafafa !important;
+    }
+    .submotivos-row.visible {
+      display: table-row;
+    }
+    .submotivos-cell {
+      padding: 8px 16px 8px 48px !important;
+    }
+    .submotivos-table {
+      width: 100%;
+      font-size: 12px;
+    }
+    .submotivos-table td {
+      padding: 6px 12px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    /* ── INSIGHTS ── */
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .insight-card {
+      background: linear-gradient(135deg, #fff5f5 0%, #ffffff 100%);
+      border-left: 4px solid var(--red);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.06);
+      display: flex;
+      gap: 14px;
+      align-items: start;
+    }
+    .insight-icon {
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+    .insight-text {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--dark);
+    }
+
+    /* ── TOP COMBO CARDS ── */
+    .combo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .combo-card {
+      background: var(--white);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.07);
+      border-top: 3px solid var(--red);
+    }
+    .combo-rank {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--red);
+      opacity: .2;
+      margin-bottom: 8px;
+    }
+    .combo-motivo {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--dark);
+      margin-bottom: 4px;
+    }
+    .combo-submotivo {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 10px;
+    }
+    .combo-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #f0f0f0;
+    }
+    .combo-count {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--red);
+    }
+    .combo-pct {
+      font-size: 16px;
+      font-weight: 700;
+      color: #888;
+    }
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="header-left">
+    <div class="logo">iFood</div>
+    <div>
+      <h1>Dashboard de Resultados do Time</h1>
+      <h2>Painel Meta Score · Maio 2026 · 15 dias úteis | 13 passados</h2>
+    </div>
+  </div>
+  <div class="header-date">📅 28/05/2026</div>
+</header>
+
+<main>
+
+  <!-- ══ TAB NAVIGATION ══ -->
+  <div class="tabs-wrapper">
+    <div class="tabs-nav">
+      <button class="tab-btn active" onclick="switchTab(0)">📊 Resultados do Time</button>
+      <button class="tab-btn" onclick="switchTab(1)">🔍 Motivos de Recusa</button>
+    </div>
+
+    <!-- TAB 1: Original Content -->
+    <div class="tab-content active" id="tab-0">
+<!-- ══ CARDS RESUMO ══ -->
+  <div class="section-title">📊 Resumo do Time</div>
+  <div class="cards-grid">
+    <div class="card accent">
+      <div class="label">Carteira Total (Retenção Geral)</div>
+      <div class="value" style="color:var(--red)">2.595</div>
+      <div class="sub">HC total da carteira</div>
+    </div>
+    <div class="card" id="card-atg-mensal" style="border-top:4px solid var(--green)">
+      <div class="label">Atingimento Meta Mensal</div>
+      <div class="value" id="val-atg-mensal" style="color:var(--green)">116,8%</div>
+      <div class="sub">Reativação 400+ · Meta: 95 | Realizado: 111</div>
+    </div>
+    <div class="card" id="card-atg-mtd" style="border-top:4px solid var(--green)">
+      <div class="label">Atingimento Meta MTD</div>
+      <div class="value" id="val-atg-mtd" style="color:var(--green)">120,5%</div>
+      <div class="sub">Reativação 400+ · Meta MTD: 92,2 | Real: 111</div>
+    </div>
+    <div class="card orange">
+      <div class="label">Retenção Geral (%)</div>
+      <div class="value" style="color:var(--orange)">71,9%</div>
+      <div class="sub">Meta mensal: 78,2% · Atg: 92,0%</div>
+    </div>
+    <div class="card" style="border-top:4px solid var(--dark)">
+      <div class="label">Reativação 100+ – Meta Mensal</div>
+      <div class="value" style="color:var(--orange)">91,0%</div>
+      <div class="sub">Meta: 111 | Realizado: 101 | GAP: -10</div>
+    </div>
+    <div class="card" style="border-top:4px solid #6f42c1">
+      <div class="label">Indicações GA (Total)</div>
+      <div class="value" style="color:#6f42c1">1</div>
+      <div class="sub">Indicados: 1 · Convertidos: 0</div>
+    </div>
+  </div>
+
+  <!-- ══ RANKING ══ -->
+  <div class="section-title">🏆 Ranking do Time — Atingimento Meta Mensal (Reativação 400+)</div>
+  <div class="ranking-grid" id="ranking-container"></div>
+
+  <!-- ══ GRÁFICOS ══ -->
+  <div class="section-title">📈 Gráficos de Atingimento</div>
+  <div class="charts-row">
+    <div class="chart-card">
+      <h3>Atingimento Meta Mensal — Reativação 400+ (%)</h3>
+      <div class="chart-wrap"><canvas id="chartMensal"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Atingimento Meta MTD — Reativação 400+ (%)</h3>
+      <div class="chart-wrap"><canvas id="chartMTD"></canvas></div>
+    </div>
+  </div>
+  <div class="charts-row" style="margin-top:20px">
+    <div class="chart-card">
+      <h3>Atingimento Meta Mensal — Reativação 100+ (%)</h3>
+      <div class="chart-wrap"><canvas id="chartMensal100"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Estimativa RVV — Atingimento Final (%)</h3>
+      <div class="chart-wrap"><canvas id="chartRVV"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ══ TABELA DETALHADA ══ -->
+  <div class="section-title">📋 Tabela Detalhada de KPIs por Colaborador</div>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th rowspan="2">Colaborador</th>
+          <th colspan="4" style="border-bottom:1px solid rgba(255,255,255,.3)">Reativação 400+</th>
+          <th colspan="4" style="border-bottom:1px solid rgba(255,255,255,.3)">Reativação 100+</th>
+          <th colspan="4" style="border-bottom:1px solid rgba(255,255,255,.3)">Retenção Geral</th>
+          <th colspan="2" style="border-bottom:1px solid rgba(255,255,255,.3)">RVV</th>
+        </tr>
+        <tr>
+          <th>HC</th><th>Meta</th><th>Real.</th><th>Atg%</th>
+          <th>HC</th><th>Meta</th><th>Real.</th><th>Atg%</th>
+          <th>HC</th><th>Meta%</th><th>Real.</th><th>Atg%</th>
+          <th>HC%</th><th>Final%</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+      <tfoot id="table-foot"></tfoot>
+    </table>
+  </div>
+
+  <!-- ══ GAP ANALYSIS ══ -->
+  <div class="section-title">🎯 GAP Analysis por Colaborador</div>
+  <div class="gap-grid" id="gap-container"></div>
+    </div>
+
+    <!-- TAB 2: Motivos de Recusa -->
+    <div class="tab-content" id="tab-1">
+
+      <!-- CARDS RESUMO -->
+      <div class="section-title">📊 Resumo de Motivos de Recusa</div>
+      <div class="cards-grid">
+        <div class="card accent">
+          <div class="label">Total de Registros Analisados</div>
+          <div class="value" style="color:var(--red)">385</div>
+          <div class="sub">Fonte: carteira_churn (coluna BI)</div>
+        </div>
+        <div class="card" style="border-top:4px solid #FF6B6B">
+          <div class="label">Motivos Distintos</div>
+          <div class="value" style="color:#FF6B6B">4</div>
+          <div class="sub">Categorias principais identificadas</div>
+        </div>
+        <div class="card" style="border-top:4px solid #FFA07A">
+          <div class="label">Motivo Mais Frequente</div>
+          <div class="value" style="color:#FFA07A; font-size: 20px">Operacional</div>
+          <div class="sub" style="font-size: 16px; font-weight: 700; color: var(--dark)">61.6% dos casos</div>
+        </div>
+        <div class="card" style="border-top:4px solid #FFD700">
+          <div class="label">Submotivo Mais Frequente</div>
+          <div class="value" style="color:#FFD700; font-size: 18px">Não especificado</div>
+          <div class="sub" style="font-size: 14px; font-weight: 700; color: var(--dark)">167 casos (43.4%)</div>
+        </div>
+      </div>
+
+      <!-- GRÁFICOS -->
+      <div class="section-title">📈 Distribuição de Motivos</div>
+      <div class="charts-row">
+        <div class="chart-card">
+          <h3>Distribuição por Motivo Principal (Barras)</h3>
+          <div class="chart-wrap"><canvas id="chartMotivosRosca"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Top Motivos por Frequência (Barras Horizontais)</h3>
+          <div class="chart-wrap"><canvas id="chartMotivosBarras"></canvas></div>
+        </div>
+      </div>
+
+      <!-- TABELA DE SUBMOTIVOS -->
+      <div class="section-title">📋 Detalhamento por Submotivos</div>
+      <div class="table-scroll">
+        <table id="submotivosTable">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding-left:16px">Motivo Principal</th>
+              <th>Total</th>
+              <th>Percentual</th>
+              <th style="text-align:center">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="submotivosTableBody">
+          </tbody>
+        </table>
+      </div>
+
+      <!-- TOP 5 COMBINAÇÕES -->
+      <div class="section-title">🏆 Top 5 Combinações Motivo + Submotivo</div>
+      <div class="combo-grid">
+
+        <div class="combo-card">
+          <div class="combo-rank">#1</div>
+          <div class="combo-motivo">Operacional</div>
+          <div class="combo-submotivo">→ Nao especificado</div>
+          <div class="combo-stats">
+            <span class="combo-count">167</span>
+            <span class="combo-pct">43.4%</span>
+          </div>
+        </div>
+
+        <div class="combo-card">
+          <div class="combo-rank">#2</div>
+          <div class="combo-motivo">Financeiro</div>
+          <div class="combo-submotivo">→ Nao especificado</div>
+          <div class="combo-stats">
+            <span class="combo-count">65</span>
+            <span class="combo-pct">16.9%</span>
+          </div>
+        </div>
+
+        <div class="combo-card">
+          <div class="combo-rank">#3</div>
+          <div class="combo-motivo">Operacional</div>
+          <div class="combo-submotivo">→ Encerramento de negocio</div>
+          <div class="combo-stats">
+            <span class="combo-count">44</span>
+            <span class="combo-pct">11.4%</span>
+          </div>
+        </div>
+
+        <div class="combo-card">
+          <div class="combo-rank">#4</div>
+          <div class="combo-motivo">Concorrencia</div>
+          <div class="combo-submotivo">→ Nao especificado</div>
+          <div class="combo-stats">
+            <span class="combo-count">31</span>
+            <span class="combo-pct">8.1%</span>
+          </div>
+        </div>
+
+        <div class="combo-card">
+          <div class="combo-rank">#5</div>
+          <div class="combo-motivo">Produto</div>
+          <div class="combo-submotivo">→ Nao especificado</div>
+          <div class="combo-stats">
+            <span class="combo-count">20</span>
+            <span class="combo-pct">5.2%</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- INSIGHTS -->
+      <div class="section-title">💡 Insights Principais</div>
+      <div class="insights-grid">
+
+        <div class="insight-card">
+          <div class="insight-icon">💡</div>
+          <div class="insight-text">Operacional e o principal motivo de churn com 61.6% dos casos.</div>
+        </div>
+
+        <div class="insight-card">
+          <div class="insight-icon">💡</div>
+          <div class="insight-text">Os 2 principais motivos concentram 82.1% de todo o churn no periodo.</div>
+        </div>
+
+        <div class="insight-card">
+          <div class="insight-icon">💡</div>
+          <div class="insight-text">Motivo Financeiro (20.5%) indica oportunidade de renegociacao de valor.</div>
+        </div>
+
+        <div class="insight-card">
+          <div class="insight-icon">💡</div>
+          <div class="insight-text">Total de 385 registros de churn analisados em Maio/2026.</div>
+        </div>
+
+        <div class="insight-card">
+          <div class="insight-icon">💡</div>
+          <div class="insight-text">Motivo Produto (7.8%) sugere necessidade de melhoria de produto/plataforma.</div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script>
+Chart.register(ChartDataLabels);
+
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const colaboradores = [
+  {
+    nome: "Anna Carolina Batista",
+    r400: { hc:490, meta:14, metaMtd:13.6, real:18, atgMensal:128.6, atgMtd:132.5, gapMensal:4, gapMtd:4 },
+    r100: { hc:466, meta:16, metaMtd:15.8, real:15, atgMensal:93.8, atgMtd:94.7, gapMensal:-1, gapMtd:-1 },
+    ret:  { hc:383, metaPct:78.3, metaMtdPct:77.5, real:264, retPct:68.9, atgMensal:88.0, atgMtd:88.9, gapMensal:-9.4, gapMtd:-8.6 },
+    rvv:  { hc:100.0, acelerador:0.0, final:99.6 }
+  },
+  {
+    nome: "Carla Sousa",
+    r400: { hc:499, meta:15, metaMtd:14.6, real:15, atgMensal:100.0, atgMtd:103.1, gapMensal:0, gapMtd:0 },
+    r100: { hc:428, meta:17, metaMtd:16.8, real:21, atgMensal:123.5, atgMtd:124.8, gapMensal:4, gapMtd:4 },
+    ret:  { hc:397, metaPct:78.5, metaMtdPct:77.7, real:281, retPct:70.8, atgMensal:90.2, atgMtd:91.1, gapMensal:-7.7, gapMtd:-6.9 },
+    rvv:  { hc:101.0, acelerador:0.0, final:101.0 }
+  },
+  {
+    nome: "Ilana Venancio",
+    r400: { hc:458, meta:12, metaMtd:11.6, real:10, atgMensal:83.3, atgMtd:85.9, gapMensal:-2, gapMtd:-2 },
+    r100: { hc:443, meta:14, metaMtd:13.9, real:8, atgMensal:57.1, atgMtd:57.7, gapMensal:-6, gapMtd:-6 },
+    ret:  { hc:375, metaPct:78.1, metaMtdPct:77.3, real:250, retPct:66.7, atgMensal:85.4, atgMtd:86.2, gapMensal:-11.4, gapMtd:-10.7 },
+    rvv:  { hc:78.0, acelerador:0.0, final:77.8 }
+  },
+  {
+    nome: "Marina Silva",
+    r400: { hc:13, meta:9, metaMtd:8.7, real:13, atgMensal:144.4, atgMtd:148.9, gapMensal:4, gapMtd:4 },
+    r100: { hc:11, meta:11, metaMtd:10.9, real:11, atgMensal:100.0, atgMtd:101.0, gapMensal:0, gapMtd:0 },
+    ret:  { hc:157, metaPct:78.3, metaMtdPct:77.5, real:157, retPct:100.0, atgMensal:127.7, atgMtd:129.0, gapMensal:21.7, gapMtd:22.5 },
+    rvv:  { hc:125.0, acelerador:15.0, final:140.0 }
+  },
+  {
+    nome: "Mayara Fabricio",
+    r400: { hc:425, meta:12, metaMtd:11.6, real:14, atgMensal:116.7, atgMtd:120.3, gapMensal:2, gapMtd:2 },
+    r100: { hc:418, meta:14, metaMtd:13.9, real:11, atgMensal:78.6, atgMtd:79.4, gapMensal:-3, gapMtd:-3 },
+    ret:  { hc:370, metaPct:78.1, metaMtdPct:77.3, real:247, retPct:66.8, atgMensal:85.5, atgMtd:86.3, gapMensal:-11.3, gapMtd:-10.6 },
+    rvv:  { hc:92.0, acelerador:0.0, final:91.5 }
+  },
+  {
+    nome: "Rodrigo Teixeira",
+    r400: { hc:443, meta:12, metaMtd:11.6, real:13, atgMensal:108.3, atgMtd:111.7, gapMensal:1, gapMtd:1 },
+    r100: { hc:446, meta:14, metaMtd:13.9, real:8, atgMensal:57.1, atgMtd:57.7, gapMensal:-6, gapMtd:-6 },
+    ret:  { hc:382, metaPct:78.1, metaMtdPct:77.3, real:261, retPct:68.3, atgMensal:87.5, atgMtd:88.4, gapMensal:-9.8, gapMtd:-9.0 },
+    rvv:  { hc:85.0, acelerador:0.0, final:85.1 }
+  },
+  {
+    nome: "Thales Assis",
+    r400: { hc:14, meta:9, metaMtd:8.7, real:14, atgMensal:155.6, atgMtd:160.4, gapMensal:5, gapMtd:5 },
+    r100: { hc:14, meta:11, metaMtd:10.9, real:14, atgMensal:127.3, atgMtd:128.6, gapMensal:3, gapMtd:3 },
+    ret:  { hc:154, metaPct:78.3, metaMtdPct:77.5, real:154, retPct:100.0, atgMensal:127.7, atgMtd:129.0, gapMensal:21.7, gapMtd:22.5 },
+    rvv:  { hc:135.0, acelerador:15.0, final:149.6 }
+  },
+  {
+    nome: "Vivian Ramos",
+    r400: { hc:446, meta:12, metaMtd:11.6, real:14, atgMensal:116.7, atgMtd:120.3, gapMensal:2, gapMtd:2 },
+    r100: { hc:442, meta:14, metaMtd:13.9, real:13, atgMensal:92.9, atgMtd:93.8, gapMensal:-1, gapMtd:-1 },
+    ret:  { hc:377, metaPct:78.1, metaMtdPct:77.3, real:253, retPct:67.1, atgMensal:85.9, atgMtd:86.8, gapMensal:-11.0, gapMtd:-10.2 },
+    rvv:  { hc:95.0, acelerador:0.0, final:95.3 }
+  }
+];
+
+const total = {
+  nome: "TOTAL",
+  r400: { hc:"2.788", meta:95, real:111, atgMensal:116.8, atgMtd:120.5 },
+  r100: { hc:"2.668", meta:111, real:101, atgMensal:91.0, atgMtd:91.9 },
+  ret:  { hc:"2.595", metaPct:"78,2%", real:"1.867", retPct:"71,9%", atgMensal:92.0 },
+  rvv:  { hc:"—", final:"—" }
+};
+
+// ─── UTILS ──────────────────────────────────────────────────────────────────
+function barColor(v) {
+  if (v >= 100) return '#28a745';
+  if (v >= 80)  return '#fd7e14';
+  return '#EA1D2C';
+}
+function pillClass(v) {
+  if (v >= 100) return 'pill-green';
+  if (v >= 80)  return 'pill-orange';
+  return 'pill-red';
+}
+function badge(v) {
+  if (v >= 100) return '✅';
+  if (v >= 80)  return '⚠️';
+  return '❌';
+}
+function fmt(v) { return v % 1 === 0 ? v.toFixed(0) : v.toFixed(1); }
+function fmtPct(v) { return v.toFixed(1) + '%'; }
+function gapClass(v) {
+  if (v > 0)  return 'val-pos';
+  if (v === 0) return 'val-zero';
+  return 'val-neg';
+}
+function gapSign(v) { return v > 0 ? '+' + v : v; }
+
+// ─── RANKING ────────────────────────────────────────────────────────────────
+const ranked = [...colaboradores].sort((a,b) => b.r400.atgMensal - a.r400.atgMensal);
+const container = document.getElementById('ranking-container');
+ranked.forEach((c, i) => {
+  const pct = Math.min(c.r400.atgMensal, 200);
+  const div = document.createElement('div');
+  div.className = 'rank-card';
+  div.innerHTML = `
+    <div class="rank-pos">#${i+1}</div>
+    <div class="rank-info">
+      <div class="rank-name">${c.nome}</div>
+      <div class="rank-bar-wrap">
+        <div class="rank-bar" style="width:${pct/2}%;background:${barColor(c.r400.atgMensal)}"></div>
+      </div>
+      <div class="rank-pcts">
+        <span>Mensal: <b>${fmtPct(c.r400.atgMensal)}</b></span>
+        <span>MTD: <b>${fmtPct(c.r400.atgMtd)}</b></span>
+      </div>
+    </div>
+    <div class="rank-badge">${badge(c.r400.atgMensal)}</div>
+  `;
+  container.appendChild(div);
+});
+
+// ─── CHARTS ─────────────────────────────────────────────────────────────────
+const names = colaboradores.map(c => c.nome.split(' ')[0] + ' ' + (c.nome.split(' ')[1] || ''));
+const chartDefaults = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { display: false },
+    tooltip: { callbacks: { label: ctx => ' ' + ctx.raw.toFixed(1) + '%' } },
+    datalabels: {
+      display: function(context) { return context.datasetIndex === 0; },
+      anchor: 'end',
+      align: 'end',
+      offset: 2,
+      color: '#3E3E3E',
+      font: { size: 11, weight: '700', family: 'Segoe UI' },
+      formatter: function(value) { return value.toFixed(1) + '%'; },
+      clip: false
+    }
+  },
+  scales: {
+    y: { min: 0, ticks: { callback: v => v + '%' }, grid: { color: '#f0f0f0' } },
+    x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+  }
+};
+
+function makeBarColors(data) {
+  return data.map(v => barColor(v));
+}
+
+function addRefLine(chart, value = 100) {
+  chart.options.plugins.annotation = {};
+  // Using chartjs built-in line via dataset
+}
+
+function buildChart(id, labels, data, extraDatasets) {
+  const ctx = document.getElementById(id).getContext('2d');
+  const datasets = [
+    {
+      label: 'Atingimento %',
+      data: data,
+      backgroundColor: makeBarColors(data),
+      borderRadius: 6,
+      borderSkipped: false,
+    },
+    {
+      label: 'Meta (100%)',
+      data: labels.map(() => 100),
+      type: 'line',
+      borderColor: '#EA1D2C',
+      borderWidth: 2,
+      borderDash: [6,4],
+      pointRadius: 0,
+      fill: false,
+      tension: 0
+    },
+    ...(extraDatasets || [])
+  ];
+  return new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: { ...chartDefaults }
+  });
+}
+
+buildChart('chartMensal', names, colaboradores.map(c => c.r400.atgMensal));
+buildChart('chartMTD',    names, colaboradores.map(c => c.r400.atgMtd));
+buildChart('chartMensal100', names, colaboradores.map(c => c.r100.atgMensal));
+
+// RVV chart (no 100% reference as scale differs)
+(function(){
+  const ctx = document.getElementById('chartRVV').getContext('2d');
+  const data = colaboradores.map(c => c.rvv.final);
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: names,
+      datasets: [
+        {
+          label: 'Ating. Final %',
+          data,
+          backgroundColor: makeBarColors(data),
+          borderRadius: 6,
+          borderSkipped: false,
+        },
+        {
+          label: 'Meta (100%)',
+          data: names.map(() => 100),
+          type: 'line',
+          borderColor: '#EA1D2C',
+          borderWidth: 2,
+          borderDash: [6,4],
+          pointRadius: 0,
+          fill: false,
+          tension: 0
+        }
+      ]
+    },
+    options: { ...chartDefaults }
+  });
+})();
+
+// ─── DETAILED TABLE ──────────────────────────────────────────────────────────
+const tbody = document.getElementById('table-body');
+colaboradores.forEach(c => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td>${c.nome}</td>
+    <td>${c.r400.hc}</td>
+    <td>${c.r400.meta}</td>
+    <td>${c.r400.real}</td>
+    <td><span class="pill ${pillClass(c.r400.atgMensal)}">${fmtPct(c.r400.atgMensal)}</span></td>
+    <td>${c.r100.hc}</td>
+    <td>${c.r100.meta}</td>
+    <td>${c.r100.real}</td>
+    <td><span class="pill ${pillClass(c.r100.atgMensal)}">${fmtPct(c.r100.atgMensal)}</span></td>
+    <td>${c.ret.hc}</td>
+    <td>${fmtPct(c.ret.metaPct)}</td>
+    <td>${c.ret.real}</td>
+    <td><span class="pill ${pillClass(c.ret.atgMensal)}">${fmtPct(c.ret.atgMensal)}</span></td>
+    <td><span class="pill ${pillClass(c.rvv.hc)}">${c.rvv.hc}%</span></td>
+    <td><span class="pill ${pillClass(c.rvv.final)}">${fmtPct(c.rvv.final)}</span></td>
+  `;
+  tbody.appendChild(tr);
+});
+
+const tfoot = document.getElementById('table-foot');
+tfoot.innerHTML = `
+  <tr>
+    <td>TOTAL</td>
+    <td>2.788</td><td>95</td><td>111</td><td>116,8%</td>
+    <td>2.668</td><td>111</td><td>101</td><td>91,0%</td>
+    <td>2.595</td><td>78,2%</td><td>1.867</td><td>92,0%</td>
+    <td>—</td><td>—</td>
+  </tr>
+`;
+
+// ─── GAP ANALYSIS ────────────────────────────────────────────────────────────
+const gapContainer = document.getElementById('gap-container');
+colaboradores.forEach(c => {
+  const div = document.createElement('div');
+  div.className = 'gap-card';
+  const gapR400M  = c.r400.gapMensal;
+  const gapR400MT = c.r400.gapMtd;
+  const gapR100M  = c.r100.gapMensal;
+  const gapR100MT = c.r100.gapMtd;
+  const gapRetM   = c.ret.gapMensal;
+  const gapRetMT  = c.ret.gapMtd;
+
+  div.innerHTML = `
+    <div class="gc-name">${badge(c.r400.atgMensal)} ${c.nome}</div>
+
+    <div class="gap-row"><span class="lbl">Reativação 400+ — GAP Mensal</span>
+      <span class="val ${gapClass(gapR400M)}">${gapSign(gapR400M)}</span></div>
+    <div class="gap-row"><span class="lbl">Reativação 400+ — GAP MTD</span>
+      <span class="val ${gapClass(gapR400MT)}">${gapSign(gapR400MT)}</span></div>
+
+    <hr class="gap-divider"/>
+
+    <div class="gap-row"><span class="lbl">Reativação 100+ — GAP Mensal</span>
+      <span class="val ${gapClass(gapR100M)}">${gapSign(gapR100M)}</span></div>
+    <div class="gap-row"><span class="lbl">Reativação 100+ — GAP MTD</span>
+      <span class="val ${gapClass(gapR100MT)}">${gapSign(gapR100MT)}</span></div>
+
+    <hr class="gap-divider"/>
+
+    <div class="gap-row"><span class="lbl">Retenção Geral — GAP Mensal</span>
+      <span class="val ${gapClass(gapRetM)}">${gapSign(gapRetM)}%</span></div>
+    <div class="gap-row"><span class="lbl">Retenção Geral — GAP MTD</span>
+      <span class="val ${gapClass(gapRetMT)}">${gapSign(gapRetMT)}%</span></div>
+
+    <hr class="gap-divider"/>
+    <div class="gap-row"><span class="lbl">RVV Estimado Final</span>
+      <span class="val ${gapClass(c.rvv.final - 100)}" style="font-size:18px">${fmtPct(c.rvv.final)}</span></div>
+  `;
+  gapContainer.appendChild(div);
+});
+</script>
+
+
+<script>
+// ─── TAB SWITCHING ──────────────────────────────────────────────────────────
+// Store chart instances globally
+let chartMotivosRoscaInstance = null;
+let chartMotivosBarrasInstance = null;
+
+function switchTab(index) {
+  const tabs = document.querySelectorAll('.tab-content');
+  const btns = document.querySelectorAll('.tab-btn');
+  
+  tabs.forEach((tab, i) => {
+    if (i === index) {
+      tab.classList.add('active');
+    } else {
+      tab.classList.remove('active');
+    }
+  });
+  
+  btns.forEach((btn, i) => {
+    if (i === index) {
+      btn.classList.add('active');
+    } else {
+      btn.classList.remove('active');
+    }
+  });
+  
+  // Fix Chart.js rendering when tab becomes visible
+  if (index === 1) {
+    // Small delay to ensure tab is fully visible
+    setTimeout(() => {
+      if (chartMotivosRoscaInstance) {
+        chartMotivosRoscaInstance.resize();
+      }
+      if (chartMotivosBarrasInstance) {
+        chartMotivosBarrasInstance.resize();
+      }
+    }, 100);
+  }
+}
+
+// ─── MOTIVOS DATA ───────────────────────────────────────────────────────────
+const motivosData = {"total_registros": 385, "fonte": "carteira_churn - Motivos de recusa GERAL (coluna BI)", "nota": "Submotivos (coluna BJ) nao preenchidos no PDF; classificacao derivada de analise textual das observacoes", "motivos": [{"motivo": "Operacional", "count": 237, "percentual": 61.6, "submotivos": [{"submotivo": "Nao especificado", "count": 167, "percentual": 70.5}, {"submotivo": "Encerramento de negocio", "count": 44, "percentual": 18.6}, {"submotivo": "Sem contato / Aguardando retorno", "count": 10, "percentual": 4.2}, {"submotivo": "Problemas tecnicos / plataforma", "count": 9, "percentual": 3.8}, {"submotivo": "Reforma / Obras / Manutencao", "count": 5, "percentual": 2.1}, {"submotivo": "Desconto / Negociacao de preco", "count": 1, "percentual": 0.4}, {"submotivo": "Custo / Valor da mensalidade", "count": 1, "percentual": 0.4}]}, {"motivo": "Financeiro", "count": 79, "percentual": 20.5, "submotivos": [{"submotivo": "Nao especificado", "count": 65, "percentual": 82.3}, {"submotivo": "Custo / Valor da mensalidade", "count": 7, "percentual": 8.9}, {"submotivo": "Problemas tecnicos / plataforma", "count": 3, "percentual": 3.8}, {"submotivo": "Desconto / Negociacao de preco", "count": 2, "percentual": 2.5}, {"submotivo": "Migrou para concorrente", "count": 1, "percentual": 1.3}, {"submotivo": "Sem contato / Aguardando retorno", "count": 1, "percentual": 1.3}]}, {"motivo": "Concorrencia", "count": 39, "percentual": 10.1, "submotivos": [{"submotivo": "Nao especificado", "count": 31, "percentual": 79.5}, {"submotivo": "Sem contato / Aguardando retorno", "count": 4, "percentual": 10.3}, {"submotivo": "Custo / Valor da mensalidade", "count": 2, "percentual": 5.1}, {"submotivo": "Problemas tecnicos / plataforma", "count": 2, "percentual": 5.1}]}, {"motivo": "Produto", "count": 30, "percentual": 7.8, "submotivos": [{"submotivo": "Nao especificado", "count": 20, "percentual": 66.7}, {"submotivo": "Problemas tecnicos / plataforma", "count": 5, "percentual": 16.7}, {"submotivo": "Migrou para concorrente", "count": 2, "percentual": 6.7}, {"submotivo": "Encerramento de negocio", "count": 1, "percentual": 3.3}, {"submotivo": "Custo / Valor da mensalidade", "count": 1, "percentual": 3.3}, {"submotivo": "Sem contato / Aguardando retorno", "count": 1, "percentual": 3.3}]}], "top_combinacoes": [{"motivo": "Operacional", "submotivo": "Nao especificado", "count": 167, "percentual": 43.4}, {"motivo": "Financeiro", "submotivo": "Nao especificado", "count": 65, "percentual": 16.9}, {"motivo": "Operacional", "submotivo": "Encerramento de negocio", "count": 44, "percentual": 11.4}, {"motivo": "Concorrencia", "submotivo": "Nao especificado", "count": 31, "percentual": 8.1}, {"motivo": "Produto", "submotivo": "Nao especificado", "count": 20, "percentual": 5.2}], "insights": ["Operacional e o principal motivo de churn com 61.6% dos casos.", "Os 2 principais motivos concentram 82.1% de todo o churn no periodo.", "Motivo Financeiro (20.5%) indica oportunidade de renegociacao de valor.", "Total de 385 registros de churn analisados em Maio/2026.", "Motivo Produto (7.8%) sugere necessidade de melhoria de produto/plataforma."]};
+
+// ─── CHART: BARRAS VERTICAIS (substitui rosca) ──────────────────────────────
+const motivosLabels = ["Operacional", "Financeiro", "Concorrencia", "Produto"];
+const motivosValues = [237, 79, 39, 30];
+const motivosPcts   = [61.6, 20.5, 10.1, 7.8];
+const motivosColors = ["#EA1D2C", "#FF6B6B", "#FFA07A", "#FFD700"];
+
+chartMotivosRoscaInstance = new Chart(document.getElementById('chartMotivosRosca'), {
+  type: 'bar',
+  data: {
+    labels: motivosLabels,
+    datasets: [{
+      label: 'Casos',
+      data: motivosValues,
+      backgroundColor: motivosColors,
+      borderRadius: 6,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: function(context) {
+            const value = context.parsed.y || 0;
+            const pct = motivosPcts[context.dataIndex];
+            return `${value} casos (${pct}%)`;
+          }
+        }
+      },
+      datalabels: {
+        anchor: 'end',
+        align: 'end',
+        offset: 2,
+        color: '#3E3E3E',
+        font: { size: 11, weight: '700', family: 'Segoe UI' },
+        formatter: function(value, context) {
+          return value + '\n(' + motivosPcts[context.dataIndex] + '%)';
+        },
+        clip: false
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        grid: { color: '#f0f0f0' },
+        ticks: { font: { size: 11 } }
+      },
+      x: {
+        grid: { display: false },
+        ticks: { font: { size: 12, weight: '600' } }
+      }
+    }
+  }
+});
+
+// ─── CHART: BARRAS HORIZONTAIS ──────────────────────────────────────────────
+chartMotivosBarrasInstance = new Chart(document.getElementById('chartMotivosBarras'), {
+  type: 'bar',
+  data: {
+    labels: motivosLabels,
+    datasets: [{
+      label: 'Quantidade',
+      data: motivosValues,
+      backgroundColor: motivosColors,
+      borderRadius: 6,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: function(context) {
+            const value = context.parsed.x || 0;
+            const pct = motivosData.motivos[context.dataIndex].percentual;
+            return `${value} casos (${pct}%)`;
+          }
+        }
+      },
+      datalabels: {
+        anchor: 'end',
+        align: 'end',
+        offset: 4,
+        color: '#3E3E3E',
+        font: { size: 11, weight: '700', family: 'Segoe UI' },
+        formatter: function(value, context) {
+          const pct = motivosPcts[context.dataIndex];
+          return value + ' (' + pct + '%)';
+        },
+        clip: false
+      }
+    },
+    scales: {
+      x: {
+        beginAtZero: true,
+        grid: { color: '#f0f0f0' },
+        ticks: { font: { size: 11 } }
+      },
+      y: {
+        grid: { display: false },
+        ticks: { font: { size: 12, weight: '600' } }
+      }
+    }
+  }
+});
+
+// ─── SUBMOTIVOS TABLE ───────────────────────────────────────────────────────
+const submotivosTableBody = document.getElementById('submotivosTableBody');
+motivosData.motivos.forEach((motivo, idx) => {
+  // Main row
+  const tr = document.createElement('tr');
+  tr.style.cursor = 'pointer';
+  tr.innerHTML = `
+    <td style="text-align:left; padding-left:16px; font-weight:700">
+      <button class="expand-btn" id="expand-btn-${idx}">▶</button>
+      ${motivo.motivo}
+    </td>
+    <td style="font-weight:700">${motivo.count}</td>
+    <td style="font-weight:700">${motivo.percentual}%</td>
+    <td style="text-align:center">
+      <span class="pill pill-green-dark">${motivo.submotivos.length} submotivos</span>
+    </td>
+  `;
+  submotivosTableBody.appendChild(tr);
+
+  // Expandable row with submotivos
+  const expandRow = document.createElement('tr');
+  expandRow.className = 'submotivos-row';
+  expandRow.id = `submotivos-row-${idx}`;
+  expandRow.innerHTML = `
+    <td colspan="4" class="submotivos-cell">
+      <table class="submotivos-table">
+        <thead style="background:#f8f8f8">
+          <tr>
+            <th style="text-align:left; padding:8px 12px">Submotivo</th>
+            <th style="text-align:center; padding:8px 12px">Contagem</th>
+            <th style="text-align:center; padding:8px 12px">% do Motivo</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${motivo.submotivos.map(s => `
+            <tr>
+              <td style="text-align:left">${s.submotivo}</td>
+              <td style="text-align:center; font-weight:700">${s.count}</td>
+              <td style="text-align:center; font-weight:700">${s.percentual}%</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </td>
+  `;
+  submotivosTableBody.appendChild(expandRow);
+
+  // Click handler to toggle
+  const expandBtn = document.getElementById(`expand-btn-${idx}`);
+  tr.onclick = () => {
+    const row = document.getElementById(`submotivos-row-${idx}`);
+    if (row.classList.contains('visible')) {
+      row.classList.remove('visible');
+      expandBtn.classList.remove('expanded');
+    } else {
+      row.classList.add('visible');
+      expandBtn.classList.add('expanded');
+    }
+  };
+});
+</script>
+</body>
+</html>
